@@ -1,0 +1,35 @@
+name: Cloudflare source audit skill checks
+on:
+  pull_request:
+    paths:
+      - "skills/security-audit/**"
+      - "agent/security_audit*.go"
+      - ".github/workflows/cloudflare-security-audit.yml"
+  push:
+    branches: ["feature/nandutest-cloudflare-security-audit"]
+    paths:
+      - "skills/security-audit/**"
+      - ".github/workflows/cloudflare-security-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  cloudflare-skill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify official skill manifest, schema, and pinned license
+        run: |
+          test -s skills/security-audit/SKILL.md
+          test -s skills/security-audit/LICENSE
+          test -s skills/security-audit/report-schema.json
+          node -e 'const fs=require("node:fs"); const s=fs.readFileSync("skills/security-audit/SKILL.md","utf8"); if (!s.startsWith("---\nname: security-audit\n")) process.exit(1)'
+      - name: Test Cloudflare coverage and findings validators
+        run: |
+          node skills/security-audit/validate-coverage-ledger.test.cjs
+          node skills/security-audit/validate-findings.test.cjs
