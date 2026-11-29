@@ -33,7 +33,13 @@ func wireAgentAugment(pg *db.DB, skillDir string, hostTools func() ([]actool.Cor
 		// --- skills: load visible skills into reg (used for the Skill meta-tool
 		// and to know which MCP servers are skill-gated). ---
 		var reg *skill.Registry
-		if names, _ := pg.AgentSkillNames(a.ID); len(names) > 0 {
+		names, _ := pg.AgentSkillNames(a.ID)
+		// Expose Cloudflare's procedure solely for the requested direct-chat turn.
+		// Existing pentest permissions and domain scopes are unchanged.
+		if agent.SecurityAuditRequested(ctx) {
+			names = append(names, "security-audit")
+		}
+		if len(names) > 0 {
 			nameSet := make(map[string]bool, len(names))
 			for _, n := range names {
 				nameSet[n] = true
