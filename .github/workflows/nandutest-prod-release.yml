@@ -52,6 +52,8 @@ on:
       - "server/getangiru_feedback.go"
       - "server/server.go"
       - "server/nandutest_pilot*.go"
+      - "server/tenondera_bridge*.go"
+      - "server/auth.go"
       - "server/pentest_authorization*.go"
       - "db/pentest_authorization*.go"
       - "agent/pentest_authorization*.go"
