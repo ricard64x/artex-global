@@ -27,18 +27,18 @@ func signedTenonderaRequest(method, path, body, nonce string) *http.Request {
 func TestTenonderaBridgeRequiresValidSignatureAndRejectsReplay(t *testing.T) {
 	t.Setenv("TENONDERA_BRIDGE_SECRET", strings.Repeat("c", 48))
 	nonce := "0123456789abcdef0123456789abcdef"
-	req := signedTenonderaRequest("GET", "/__tenondera/v1/pilot/5", "", nonce)
+	req := signedTenonderaRequest("GET", "/api/integrations/tenondera/v1/pilot/5", "", nonce)
 	if !tenonderaBridgeAuth(req, nil) {
 		t.Fatal("expected valid signed request")
 	}
 	if tenonderaBridgeAuth(req, nil) {
 		t.Fatal("replayed nonce accepted")
 	}
-	tampered := signedTenonderaRequest("POST", "/__tenondera/v1/pilot/5/check", "{\"domain\":\"example.com\"}", "fedcba9876543210fedcba9876543210")
+	tampered := signedTenonderaRequest("POST", "/api/integrations/tenondera/v1/pilot/5/check", "{\"domain\":\"example.com\"}", "fedcba9876543210fedcba9876543210")
 	if tenonderaBridgeAuth(tampered, []byte("{\"domain\":\"attacker.com\"}")) {
 		t.Fatal("tampered body was accepted")
 	}
-	missing := httptest.NewRequest("GET", "/__tenondera/v1/pilot/5", nil)
+	missing := httptest.NewRequest("GET", "/api/integrations/tenondera/v1/pilot/5", nil)
 	if tenonderaBridgeAuth(missing, nil) {
 		t.Fatal("unsigned request was accepted")
 	}
@@ -46,6 +46,6 @@ func TestTenonderaBridgeRequiresValidSignatureAndRejectsReplay(t *testing.T) {
 
 func TestTenonderaBridgeDisabledWithoutSecret(t *testing.T) {
 	t.Setenv("TENONDERA_BRIDGE_SECRET", "")
-	req := signedTenonderaRequest(http.MethodGet, "/__tenondera/v1/pilot/5", "", "abcdefabcdefabcdefabcdefabcdefab")
+	req := signedTenonderaRequest(http.MethodGet, "/api/integrations/tenondera/v1/pilot/5", "", "abcdefabcdefabcdefabcdefabcdefab")
 	if tenonderaBridgeAuth(req, nil) { t.Fatal("disabled integration accepted request") }
 }
