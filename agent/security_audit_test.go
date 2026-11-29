@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 	"testing"
+
+	"github.com/Autumn-27/norma/skill"
 )
 
 func TestRequestedCloudflareSecurityAudit(t *testing.T) {
@@ -34,5 +36,18 @@ func TestRequestedCloudflareSecurityAuditIsTurnScoped(t *testing.T) {
 	selected := withSecurityAuditRequest(base)
 	if !SecurityAuditRequested(selected) || SecurityAuditRequested(base) {
 		t.Fatal("audit availability must remain scoped to the selected context")
+	}
+}
+
+func TestCloudflareAuditSkillManifestIsLoadable(t *testing.T) {
+	reg, err := skill.LoadDir("../skills")
+	if err != nil {
+		t.Fatalf("load packaged skills: %v", err)
+	}
+	if reg == nil {
+		t.Fatal("skills directory did not load")
+	}
+	if _, ok := reg.Get("security-audit"); !ok {
+		t.Fatal("Cloudflare security-audit skill is missing from packaged registry")
 	}
 }
