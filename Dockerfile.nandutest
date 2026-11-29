@@ -48,6 +48,7 @@ RUN chmod +x /app/start.sh /app/artex \
   && mkdir -p /app/data \
   && chown -R 10001:10001 /app \
   && chmod -R a-w /app/skills/api-recon \
+  && chmod -R a-w /app/skills/security-audit \
   && gosu artex node /app/skills/api-recon/scripts/browser_smoke.js
 COPY scripts/nandutest-entrypoint.sh /app/nandutest-entrypoint.sh
 RUN chmod +x /app/nandutest-entrypoint.sh

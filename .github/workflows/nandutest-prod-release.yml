@@ -41,6 +41,11 @@ on:
       - "agent/tool_preflight_test.go"
       - "agent/node_manifest_preflight_test.go"
       - "skills/api-recon/**"
+      - "skills/security-audit/**"
+      - "agent/security_audit*.go"
+      - "agent/chat.go"
+      - "server/assembly.go"
+      - "docs/nandutest-cloudflare-security-audit.md"
       - "server/customtool.go"
       - "server/customtool_test.go"
       - "server/getangiru_bridge_test.go"
@@ -118,6 +123,13 @@ jobs:
           mkdir -p server/webui/dist
           cp -a web/out/. server/webui/dist/
           go test -tags embedui ./server -run '^TestEmbeddedWebUIEntry$' -count=1
+      - name: Verify Cloudflare source audit skill and offline validators
+        run: |
+          test -s skills/security-audit/SKILL.md
+          test -s skills/security-audit/validate-findings.cjs
+          test -s skills/security-audit/validate-coverage-ledger.cjs
+          node skills/security-audit/validate-findings.test.cjs
+          node skills/security-audit/validate-coverage-ledger.test.cjs
       - name: Offline security pilot smoke tests
         run: |
           bash -n scripts/nandutest-pilot.sh
