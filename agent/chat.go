@@ -119,11 +119,18 @@ func (c *ChatAgent) Chat(ctx context.Context, agentKey, sessionID, message strin
 	// visible skills/MCP and lets the DB tools table filter/override. DefaultTools
 	// have no tools-table rows, so they always pass through.
 	base := actool.DefaultTools()
+	if requestedSecurityAudit(message) {
+		ctx = withSecurityAuditRequest(ctx)
+	}
 	ctx = WithRunInfo(ctx, RunInfo{SessionID: sessionID})
 	tools, def, cleanup := AugmentTools(ctx, agentKey, base)
 	defer cleanup()
 
-	system, boundary := deferredSystem(chatSystem(agentKey, c.workDir, sessionWorkDir), def)
+	systemBody := chatSystem(agentKey, c.workDir, sessionWorkDir)
+	if SecurityAuditRequested(ctx) {
+		systemBody += cloudflareAuditTurnDirective
+	}
+	system, boundary := deferredSystem(systemBody, def)
 	opts := agentcore.Options{
 		Provider:        c.prov,
 		SystemPrompt:    system,
