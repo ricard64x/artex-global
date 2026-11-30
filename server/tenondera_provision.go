@@ -29,6 +29,7 @@ type tenonderaProvisionRequest struct {
 	Administrator   string `json:"administrator_ref"`
 	Researcher      string `json:"researcher_ref"`
 	IntervalMinutes int    `json:"interval_minutes"`
+	ExpiresDays int `json:"expires_days"`
 	AllowPassive bool `json:"allow_passive"`
 }
 
@@ -36,6 +37,7 @@ func tenonderaValidProvision(in tenonderaProvisionRequest) bool {
 	return tenonderaProvisionRef.MatchString(in.RequestID) &&
 		pilotValidHost(in.Domain) && in.Domain == strings.ToLower(strings.TrimSpace(in.Domain)) &&
 		in.IntervalMinutes >= pilotMinInterval && in.IntervalMinutes <= pilotMaxInterval &&
+		in.ExpiresDays >= 1 && in.ExpiresDays <= pilotMaxDays &&
 		tenonderaProvisionRef.MatchString(in.Administrator) &&
 		tenonderaProvisionRef.MatchString(in.Researcher)
 }
@@ -131,7 +133,7 @@ func (s *Server) tenonderaBridgeProvision(w http.ResponseWriter, r *http.Request
 	}
 	// Technical permission is never inferred from a mere researcher grant.
 	// When allow_passive=false this task is solely for threat modeling.
-	expiry := time.Now().UTC().Add(7 * 24 * time.Hour)
+	expiry := time.Now().UTC().Add(time.Duration(in.ExpiresDays) * 24 * time.Hour)
 	if in.AllowPassive {
 		if err := s.m.pg.SetPentestAuthorization(taskID, true, "TENONDERA", "signed-service", false); err != nil {
 			writeErr(w, 503, "No se pudo registrar la autorización")
