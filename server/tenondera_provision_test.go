@@ -19,7 +19,7 @@ func TestTenonderaProvisionValidatedAsExactPassiveMandate(t *testing.T) {
 	valid := tenonderaProvisionRequest{
 		RequestID: strings.Repeat("a",32), Domain:"procesa.com.py",
 		Administrator:strings.Repeat("b",32), Researcher:strings.Repeat("c",32),
-		IntervalMinutes:60,
+		IntervalMinutes:60, ExpiresDays:7, AllowPassive:true,
 	}
 	if !tenonderaValidProvision(valid) { t.Fatal("valid administrator mandate rejected") }
 	for _, tc := range []struct{name string; mutate func(*tenonderaProvisionRequest)}{
@@ -28,6 +28,7 @@ func TestTenonderaProvisionValidatedAsExactPassiveMandate(t *testing.T) {
 		{"unscoped_wildcard",func(x *tenonderaProvisionRequest){x.Domain="*.procesa.com.py"}},
 		{"mixed_case",func(x *tenonderaProvisionRequest){x.Domain="PROCESA.com.py"}},
 		{"fast_schedule",func(x *tenonderaProvisionRequest){x.IntervalMinutes=1}},
+		{"oversized_lease",func(x *tenonderaProvisionRequest){x.ExpiresDays=30}},
 		{"fake_admin",func(x *tenonderaProvisionRequest){x.Administrator="admin"}},
 		{"fake_request",func(x *tenonderaProvisionRequest){x.RequestID="123456"}},
 	} {
@@ -44,7 +45,7 @@ func TestTenonderaProvisionRequiresSignedRequestBeforeAnyStorageAccess(t *testin
 	body,_:=json.Marshal(tenonderaProvisionRequest{
 		RequestID: strings.Repeat("a",32), Domain:"procesa.com.py",
 		Administrator:strings.Repeat("b",32), Researcher:strings.Repeat("c",32),
-		IntervalMinutes:60,
+		IntervalMinutes:60, ExpiresDays:7, AllowPassive:true,
 	})
 	// A forged JSON body is not enough to create an internal task.
 	req:=httptest.NewRequest(http.MethodPost,"/api/integrations/tenondera/v1/provision",bytes.NewReader(body))
