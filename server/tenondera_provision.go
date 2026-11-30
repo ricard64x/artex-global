@@ -29,6 +29,7 @@ type tenonderaProvisionRequest struct {
 	Administrator   string `json:"administrator_ref"`
 	Researcher      string `json:"researcher_ref"`
 	IntervalMinutes int    `json:"interval_minutes"`
+	AllowPassive bool `json:"allow_passive"`
 }
 
 func tenonderaValidProvision(in tenonderaProvisionRequest) bool {
@@ -128,24 +129,28 @@ func (s *Server) tenonderaBridgeProvision(w http.ResponseWriter, r *http.Request
 		writeErr(w, 503, "No se pudo registrar el dominio aprobado")
 		return
 	}
-	if err := s.m.pg.SetPentestAuthorization(taskID, true, "TENONDERA", "signed-service", false); err != nil {
-		writeErr(w, 503, "No se pudo registrar la autorización")
-		return
-	}
-	if err := s.pilotAllowedDomain(taskID, in.Domain); err != nil {
-		writeErr(w, 409, "El dominio autorizado está bloqueado por reglas de alcance")
-		return
-	}
-	// Seven-day cap belongs to the passive pilot; a longer Tenonderã
-	// researcher mandate does not silently extend this technical lease.
+	// Technical permission is never inferred from a mere researcher grant.
+	// When allow_passive=false this task is solely for threat modeling.
 	expiry := time.Now().UTC().Add(7 * 24 * time.Hour)
-	_, err = s.m.pg.Exec(`INSERT INTO ndt_pilot_authorizations
+	if in.AllowPassive {
+		if err := s.m.pg.SetPentestAuthorization(taskID, true, "TENONDERA", "signed-service", false); err != nil {
+			writeErr(w, 503, "No se pudo registrar la autorización")
+			return
+		}
+		if err := s.pilotAllowedDomain(taskID, in.Domain); err != nil {
+			writeErr(w, 409, "El dominio autorizado está bloqueado por reglas de alcance")
+			return
+		}
+		// Seven-day cap belongs to the passive pilot; a longer Tenonderã
+		// researcher mandate does not silently extend this technical lease.
+		_, err = s.m.pg.Exec(`INSERT INTO ndt_pilot_authorizations
  (task_id,domain,mode,ticket,enabled,interval_minutes,approved_at,expires_at,next_check)
  VALUES ($1,$2,'passive_https',$3,TRUE,$4,NOW(),$5,NOW())`,
-		taskID, in.Domain, fmt.Sprintf("TENONDERA:%s", in.RequestID), in.IntervalMinutes, expiry)
-	if err != nil {
-		writeErr(w, 503, "No se pudo registrar la revisión pasiva")
-		return
+			taskID, in.Domain, fmt.Sprintf("TENONDERA:%s", in.RequestID), in.IntervalMinutes, expiry)
+		if err != nil {
+			writeErr(w, 503, "No se pudo registrar la revisión pasiva")
+			return
+		}
 	}
 	_, err = s.m.pg.Exec(`INSERT INTO ndt_tenondera_provisions
  (request_id,task_id,domain,administrator_ref,researcher_ref) VALUES ($1,$2,$3,$4,$5)`,
@@ -157,6 +162,7 @@ func (s *Server) tenonderaBridgeProvision(w http.ResponseWriter, r *http.Request
 	// The existing Nandutest scheduler handles low-impact checks; no agent
 	// runtime is launched here. Evidence stays linked to taskID in PostgreSQL.
 	writeJSON(w, 201, map[string]any{"task_id": taskID, "approved_domain": in.Domain, "mode": "passive_https",
-		"authorization_status": "vigente", "automatically_provisioned": true,
+		"authorization_status": map[bool]string{true:"vigente",false:"solo_modelado"}[in.AllowPassive],
+		"approved":in.AllowPassive, "automatically_provisioned": true,
 		"expires_at": expiry, "interval_minutes": in.IntervalMinutes, "real_target_tested": false})
 }
