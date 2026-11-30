@@ -782,6 +782,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/users/{id}/password", s.resetUserPassword)
 
 	mux.HandleFunc("GET /api/health", s.health)
+	mux.HandleFunc("POST /api/integrations/tenondera/v1/provision", s.tenonderaBridgeProvision)
 	mux.HandleFunc("GET /api/integrations/tenondera/v1/pilot/{id}", s.tenonderaBridgeTask)
 	mux.HandleFunc("POST /api/integrations/tenondera/v1/pilot/{id}/check", s.tenonderaBridgeTask)
 	mux.HandleFunc("GET /api/runtime/inventory", s.runtimeInventory)
