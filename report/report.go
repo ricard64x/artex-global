@@ -73,6 +73,7 @@ func Markdown(in Input) string {
 	fmt.Fprintf(&b, "## 취약점\n\n")
 	if len(in.Findings) == 0 {
 		b.WriteString("_이번에 확인된 취약점이 없습니다._\n\n")
+		b.WriteString("> 결과 없음은 안전성 또는 검사 완료를 증명하지 않습니다.\n> Sin hallazgos registrados no significa ausencia de vulnerabilidades ni cobertura completa. Resultado no concluyente sin evidencia de ejecución.\n\n")
 	} else {
 		fs := make([]findingView, 0, len(in.Findings))
 		for _, n := range in.Findings {
