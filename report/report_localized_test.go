@@ -166,3 +166,11 @@ func TestFindingsCSVLocalized(t *testing.T) {
 		}
 	}
 }
+
+// An empty graph is not proof of security or execution coverage.
+func TestEmptyReportDoesNotImplySecurity(t *testing.T) {
+	out := Markdown(Input{Title: "Empty", GeneratedAt: time.Now()})
+	if !strings.Contains(out, "Resultado no concluyente sin evidencia de ejecución.") {
+		t.Fatal("missing evidence limitation in empty report")
+	}
+}
