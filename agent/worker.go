@@ -271,7 +271,7 @@ func artifactSpec(dir string) string {
 // by the engine (ensureRunDir), so it just writes relative paths there — no manual
 // mkdir, no cross-worker name collisions.
 func workerArtifactSpec(runDir string) string {
-	return "\n\n**中间产物输出规约**：脚本、payload、抓到的响应体、临时数据等一切中间产物，**一律写到本次意图的专属工作目录 " + runDir + "**（已自动建好，直接用相对路径写在这里即可，无需再手动建目录）——**不要写 /tmp、不要用其它绝对路径**。"
+	return "\n\nPreparación API-recon: ejecutá python3 /app/scripts/nandutest_prepare_recon.py " + runDir + ". Usá las copias editables en recon/; no copies node_modules ni cambies permisos de /app/skills. No uses sudo ni chmod 777. Tras un error local, no registres ausencia de APIs ni éxito: comprobá harvest_status.json y el código de salida. Validá config.json con node recon/runtime_harvest.js --validate-config config.json antes de iniciar el navegador. Un resultado estático no confirma cobertura dinámica." + "\n\n**中间产物输出规约**：脚本、payload、抓到的响应体、临时数据等一切中间产物，**一律写到本次意图的专属工作目录 " + runDir + "**（已自动建好，直接用相对路径写在这里即可，无需再手动建目录）——**不要写 /tmp、不要用其它绝对路径**。"
 }
 
 // ensureRunDir builds and creates an agent's working directory under base:

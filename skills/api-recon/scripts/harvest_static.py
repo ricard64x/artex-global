@@ -16,7 +16,7 @@ Static SPA bundle harvester. Framework-agnostic; tuned for webpack + Vite.
 
 Stdlib only. TLS verification is disabled (recon against self-signed/internal hosts).
 """
-import sys, os, re, ssl, json, urllib.request, urllib.parse
+import sys, os, re, ssl, json, socket, urllib.error, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 CTX = ssl.create_default_context(); CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
@@ -30,6 +30,10 @@ def fetch(url, binary=False):
             return (data if binary else data.decode("utf-8", "ignore")), r.status
     except Exception as e:
         code = getattr(e, "code", 0)
+        reason = getattr(e, "reason", e)
+        category = "dns" if isinstance(reason, socket.gaierror) else "http" if code else "network"
+        # Do not echo URLs with potentially sensitive query parameters.
+        print(f"[!] fetch_failed category={category} status={code} ({type(reason).__name__})", file=sys.stderr)
         return "", code
 
 def origin_of(u):
@@ -118,8 +122,18 @@ def main():
     if not base.startswith("http"): base = "https://" + base
     jsdir = os.path.join(outdir, "js"); os.makedirs(jsdir, exist_ok=True)
 
-    print(f"[*] entry: {base}")
+    def report(state, **details):
+        with open(os.path.join(outdir, "harvest_status.json"), "w") as f:
+            json.dump({"state": state, "phase": "static", **details}, f)
+
+    # Invalidate earlier success before attempting a rerun. Preserve prior evidence.
+    report("running")
+    print("[*] fetching entry HTML")
     html, status = fetch(base)
+    if not (200 <= status < 300) or not html.strip():
+        report("inconclusive", reason="entry_fetch_failed_or_empty", http_status=status)
+        print("[!] INCONCLUSO: no se obtuvo HTML válido. No interpretar como ausencia de APIs.", file=sys.stderr)
+        return 2
     open(os.path.join(outdir, "index.html"), "w").write(html)
     origin = origin_of(base)
 
@@ -196,6 +210,15 @@ def main():
     dump("routes.txt", routes)
     dump("chunkmap.txt", sorted(os.path.basename(u) for u in all_manifest))
 
+    missing_seeds = seed - set(have)
+    report("inconclusive" if missing_seeds else "completed",
+           reason="referenced_scripts_unavailable" if missing_seeds else "static_only",
+           referenced_scripts=len(seed), downloaded_scripts=len(have),
+           missing_scripts=len(missing_seeds), api_endpoints=len(api),
+           dynamic_coverage="not_evaluated")
+    if missing_seeds:
+        print("[!] INCONCLUSO: faltan scripts referenciados; resultados parciales.", file=sys.stderr)
+        return 2
     print(f"[+] api endpoints: {len(api)}  (api_static.txt)")
     print(f"[+] other paths:   {len(other)} (paths_other.txt)")
     print(f"[+] route paths:   {len(routes)} (routes.txt)")
@@ -204,4 +227,8 @@ def main():
           "then: node runtime_harvest.js config.json")
 
 if __name__ == "__main__":
-    main()
+    try:
+        sys.exit(main() or 0)
+    except OSError as e:
+        print(f"[!] Error operativo local: {type(e).__name__}. Recolección inconclusa.", file=sys.stderr)
+        sys.exit(2)
