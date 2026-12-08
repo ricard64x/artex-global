@@ -36,13 +36,17 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const fs = require('fs');
 const path = require('path');
 
-let puppeteer;
-try { puppeteer = require('puppeteer-core'); }
-catch (e) { console.error("[!] run `npm install` in the scripts/ dir first (needs puppeteer-core)"); process.exit(1); }
 
 function loadCfg(p) {
   const c = JSON.parse(fs.readFileSync(p, 'utf8'));
-  c.baseUrl || (() => { throw new Error("config.baseUrl required"); })();
+  if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error('config must be an object');
+  if (typeof c.baseUrl !== 'string' || !c.baseUrl.trim()) throw new Error('config.baseUrl required (not url)');
+  const url = new URL(c.baseUrl);
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('config.baseUrl must use HTTP(S)');
+  if (c.routes !== undefined && (!Array.isArray(c.routes) || c.routes.some(r => typeof r !== 'string')))
+    throw new Error('config.routes must be an array of strings');
+  if (c.stubs !== undefined && (!Array.isArray(c.stubs) || c.stubs.some(s => !s || typeof s.match !== 'string')))
+    throw new Error('config.stubs must be an array with match strings');
   c.chromium = c.chromium || process.env.CHROMIUM || '/usr/bin/chromium';
   c.neutralize = c.neutralize || { fields: ['response_code', 'code', 'errno', 'ret', 'status'], success: 0, flags: { success: true } };
   c.forward = c.forward !== false;
@@ -82,7 +86,22 @@ function neutralize(txt, n) {
 }
 
 (async () => {
-  const cfg = loadCfg(process.argv[2] || 'config.json');
+  let cfg;
+  try {
+    cfg = loadCfg((process.argv[2] === '--validate-config' ? process.argv[3] : process.argv[2]) || 'config.json');
+  } catch (e) {
+    console.error('[!] Configuración inválida; recolección no ejecutada: ' + e.message);
+    process.exitCode = 2;
+    return;
+  }
+  if (process.argv[2] === '--validate-config') {
+    console.log('[+] Configuración válida');
+    return;
+  }
+  let puppeteer;
+  try { puppeteer = require('puppeteer-core'); }
+  catch (e) { console.error("[!] run `npm install` in the scripts/ dir first (needs puppeteer-core)"); process.exit(1); }
+
   const origin = new URL(cfg.baseUrl).origin;
   const host = new URL(cfg.baseUrl).hostname;
   const rec = [];           // {m,u,b,resp,ct}
@@ -225,4 +244,7 @@ function neutralize(txt, n) {
   console.log(`[+] merged unique paths: ${merged.size}  -> api_merged.txt`);
   console.log(`[+] full detail -> runtime_api.json (per-route + bodies + ws frames + sse)`);
   await browser.close();
-})();
+})().catch(e => {
+  console.error('[!] Recolección dinámica inconclusa: ' + e.message);
+  process.exitCode = 2;
+});

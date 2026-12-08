@@ -88,10 +88,12 @@ func ExplainToolRuntimeFailure(result actool.Result, note string) actool.Result 
 	if note != "" {
 		result.Content = append(result.Content, llm.TextBlock("\n[Adaptación del ejecutor] "+note))
 	}
-	if (IsLocalToolPrivilegeError(result.Flatten()) || IsLocalNodeManifestError(result.Flatten())) && !strings.Contains(result.Flatten(), "[Limitación del entorno de ejecución]") {
+	if (IsLocalToolPrivilegeError(result.Flatten()) || IsLocalNodeManifestError(result.Flatten()) || IsLocalWorkspaceError(result.Flatten())) && !strings.Contains(result.Flatten(), "[Limitación del entorno de ejecución]") {
 		result.IsError = true
 		msg := "\n[Limitación del entorno de ejecución] Error operativo local, NO hallazgo del objetivo. No registrar como vulnerabilidad ni como hecho del activo. Verificar requisitos y entorno de ejecución."
-		if IsLocalToolPrivilegeError(result.Flatten()) {
+		if IsLocalWorkspaceError(result.Flatten()) {
+			msg = "\n[Limitación del entorno de ejecución] Copia local no editable. Prepará copias con python3 /app/scripts/nandutest_prepare_recon.py seguido del directorio de esta tarea; preservá /app/skills en solo lectura. No usar sudo ni chmod 777. La prueba está inconclusa, no es un resultado negativo del objetivo."
+		} else if IsLocalToolPrivilegeError(result.Flatten()) {
 			msg = "\n[Limitación del entorno de ejecución] Se necesitan capacidades locales que esta herramienta no tiene. El comando NO demuestra una vulnerabilidad ni que el objetivo carezca de puertos o servicios. No registrar como hallazgo ni como resultado negativo. Utilizar una alternativa sin privilegios, si existe, o dejar la prueba expresamente pendiente. No utilizar sudo ni elevar permisos automáticamente."
 		} else if IsLocalNodeManifestError(result.Flatten()) {
 			msg = "\n[Limitación del entorno de ejecución] El npm ENOENT indica que el manifiesto local no está en el directorio usado. Para api-recon, el proyecto Node está en skills/api-recon/scripts/package.json. No demuestra nada sobre el sitio examinado; revisar la ruta y reintentar solo la instalación de dependencias autorizadas."
@@ -99,6 +101,13 @@ func ExplainToolRuntimeFailure(result actool.Result, note string) actool.Result 
 		result.Content = append(result.Content, llm.TextBlock(msg))
 	}
 	return result
+}
+
+func IsLocalWorkspaceError(message string) bool {
+	v := strings.ToLower(message)
+	return strings.Contains(v, "permission denied") &&
+		strings.Contains(v, "/app/data/tasks/") &&
+		(strings.Contains(v, "cp:") || strings.Contains(v, "mkdir:") || strings.Contains(v, "permissionerror:"))
 }
 
 func IsLocalToolPrivilegeError(message string) bool {
