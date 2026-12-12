@@ -1,11 +1,8 @@
 name: Ñandutest daily source assurance
 on:
-  schedule:
-    - cron: "17 5 * * *"
   workflow_dispatch:
 
-# Schedule must live on the default (main) branch; use the production
-# branch's strictly offline and administrator-gated reusable workflow.
+# Daily scheduling is owned by nandutest-pilot.yml on main.
 permissions:
   contents: read
 
