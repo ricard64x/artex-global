@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { copyText } from "@/lib/utils";
+import { LocalReportReview } from "./local-report-review";
 
 export function ReportTab({ taskId }: { taskId: string }) {
   // A different task must never render or copy the previous task's report.
@@ -112,7 +113,10 @@ function TaskReport({ taskId }: { taskId: string }) {
           )}
         </div>
       </CardHeader>
-      <CardContent>{content}</CardContent>
+      <CardContent>
+        {content}
+        <LocalReportReview />
+      </CardContent>
     </Card>
   );
 }
