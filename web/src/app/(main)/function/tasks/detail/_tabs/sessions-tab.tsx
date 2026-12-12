@@ -33,6 +33,7 @@ import { MentionTextarea } from "@/components/mention-textarea";
 import { SideQuestionButton, SideQuestionWorkspace } from "@/components/side-question-workspace";
 import { TodoPopover } from "@/components/todo-popover";
 import { Transcript } from "@/components/transcript";
+import { WorkerFailureNotice } from "./worker-failure-notice";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1932,6 +1933,7 @@ export function SessionsTab({ taskId }: { taskId: string }) {
               }}
               history={focusHistory}
             />
+            {active.role === "worker" && <WorkerFailureNotice activity={activeItems} live={!!active.live} />}
             {/* Force Radix's internal viewport wrapper (display:table, sizes to content)
             to block so wide/unbreakable steps (long commands, code, URLs) can't blow
             out the width and defeat the truncation below — the transcript wraps to
