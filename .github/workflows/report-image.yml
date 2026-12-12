@@ -1,0 +1,59 @@
+name: Build offline report image
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile.report'
+      - 'scripts/offline_report_summary.py'
+      - 'scripts/test_offline_report_summary.py'
+      - '.github/workflows/report-image.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile.report'
+      - 'scripts/offline_report_summary.py'
+      - 'scripts/test_offline_report_summary.py'
+      - '.github/workflows/report-image.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test offline report processing
+        run: python -m unittest discover -s scripts -p test_offline_report_summary.py
+      - name: Build isolated image
+        run: docker build -f Dockerfile.report -t offline-report:ci .
+      - name: Smoke test with no network and read-only filesystem
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' '{"findings":[{"evidence":"ENOENT: open config.json"}]}' > "${RUNNER_TEMP}/report.json"
+          chmod 644 "${RUNNER_TEMP}/report.json"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --mount "type=bind,src=${RUNNER_TEMP}/report.json,dst=/report.json,readonly" offline-report:ci /report.json > "${RUNNER_TEMP}/summary.json"
+          python -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["findings"] == 0 and s["operational_errors"] == {"CONFIG_NOT_FOUND":1}' "${RUNNER_TEMP}/summary.json"
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish commit-versioned report image
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-reports:sha-${GITHUB_SHA}"
+          docker build -f Dockerfile.report --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" --label "org.opencontainers.image.revision=${GITHUB_SHA}" -t "$image" .
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
+          docker logout ghcr.io
+          printf 'Published: %s\n' "$image" >> "$GITHUB_STEP_SUMMARY"
