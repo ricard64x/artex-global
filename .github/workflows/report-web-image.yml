@@ -1,0 +1,60 @@
+name: Build standalone report web image
+on:
+  pull_request:
+    paths:
+      - 'report-web/**'
+      - 'Dockerfile.report-web'
+      - 'web/src/lib/local-report-summary.ts'
+      - 'web/package*.json'
+      - '.github/workflows/report-web-image.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'report-web/**'
+      - 'Dockerfile.report-web'
+      - 'web/src/lib/local-report-summary.ts'
+      - 'web/package*.json'
+      - '.github/workflows/report-web-image.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build static report web image
+        run: docker build -f Dockerfile.report-web -t report-web:ci .
+      - name: Check HTTP service and browser module
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name report-web-ci --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:18080:8080 report-web:ci
+          trap 'docker rm -f report-web-ci >/dev/null' EXIT
+          curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:18080/healthz
+          curl -fsS http://127.0.0.1:18080/ | grep -q 'Ñandutest'
+          curl -fsS http://127.0.0.1:18080/app.js >/dev/null
+          curl -fsS http://127.0.0.1:18080/local-report-summary.js > "$RUNNER_TEMP/report-summary.mjs"
+          node --input-type=module -e 'const m=await import("file://"+process.env.RUNNER_TEMP+"/report-summary.mjs"); const s=m.summarizeLocalReport(JSON.stringify({evidence:"ENOENT: open config.json"})); if(s.reportedFindings!==0||s.configurationErrors!==1||s.reviewStatus!=="operational_error_reported") process.exit(1);'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18080/)" = 405
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/server.py)" = 404
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish versioned web image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-reports:web-sha-${GITHUB_SHA}"
+          docker build -f Dockerfile.report-web --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" --label "org.opencontainers.image.revision=${GITHUB_SHA}" -t "$image" .
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
+          docker logout ghcr.io
