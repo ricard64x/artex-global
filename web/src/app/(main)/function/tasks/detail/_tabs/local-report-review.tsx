@@ -62,7 +62,8 @@ export function LocalReportReview() {
             {es ? "Registros leídos" : "Records read"}: {summary.records}
           </p>
           <p>
-            {es ? "Hallazgos reportados (no verificados)" : "Reported findings (unverified)"}: {summary.reportedFindings}
+            {es ? "Hallazgos reportados (no verificados)" : "Reported findings (unverified)"}:{" "}
+            {summary.reportedFindings}
           </p>
           <p>
             {es ? "Errores operativos CONFIG_NOT_FOUND" : "CONFIG_NOT_FOUND operational errors"}:{" "}
