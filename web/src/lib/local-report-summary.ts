@@ -12,7 +12,11 @@ function list(value: unknown): unknown[] {
 }
 
 function configMissing(item: Record<string, unknown>): boolean {
-  return typeof item.evidence === "string" && item.evidence.includes("ENOENT") && item.evidence.includes("config.json");
+  return (
+    typeof item.evidence === "string" &&
+    item.evidence.includes("ENOENT") &&
+    item.evidence.includes("config.json")
+  );
 }
 
 export function summarizeLocalReport(text: string) {
@@ -38,5 +42,6 @@ export function summarizeLocalReport(text: string) {
   } else {
     throw new Error("invalid");
   }
-  return { records, configurationErrors, reportedFindings };
+  const reviewStatus = configurationErrors > 0 ? "operational_error_reported" : "unverified";
+  return { records, configurationErrors, reportedFindings, reviewStatus };
 }
