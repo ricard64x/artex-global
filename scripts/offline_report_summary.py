@@ -55,8 +55,11 @@ def summarize(raw):
         kind = "generic-json"
         for finding in arr(doc["findings"]):
             add(finding)
+    elif isinstance(doc.get("evidence"), str) and "ENOENT" in doc["evidence"] and "config.json" in doc["evidence"]:
+        kind = "operational-error-json"
+        add(doc)
     else:
-        raise ValueError("Formato no reconocido: SARIF 2.1.0 o JSON con findings")
+        raise ValueError("Formato no reconocido: SARIF 2.1.0, JSON con findings o error operativo reconocido")
 
     return {"schema": "offline-report-summary-v1", "format": kind,
             "sha256": hashlib.sha256(raw).hexdigest(),
