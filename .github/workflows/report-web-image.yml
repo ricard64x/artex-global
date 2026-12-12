@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name report-web-ci --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:18080:8080 report-web:ci
-          trap 'docker rm -f report-web-ci >/dev/null' EXIT
-          curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:18080/healthz
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then docker logs report-web-ci || true; fi; docker rm -f report-web-ci >/dev/null; exit "$rc"' EXIT
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 1 --retry-max-time 20 --max-time 3 http://127.0.0.1:18080/healthz
           curl -fsS http://127.0.0.1:18080/ | grep -q 'Ñandutest'
           curl -fsS http://127.0.0.1:18080/app.js >/dev/null
           curl -fsS http://127.0.0.1:18080/local-report-summary.js > "$RUNNER_TEMP/report-summary.mjs"
