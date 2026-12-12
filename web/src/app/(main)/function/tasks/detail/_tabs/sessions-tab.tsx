@@ -33,7 +33,6 @@ import { MentionTextarea } from "@/components/mention-textarea";
 import { SideQuestionButton, SideQuestionWorkspace } from "@/components/side-question-workspace";
 import { TodoPopover } from "@/components/todo-popover";
 import { Transcript } from "@/components/transcript";
-import { WorkerFailureNotice } from "./worker-failure-notice";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -70,6 +69,8 @@ import type {
   TokenTotal,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+import { WorkerFailureNotice } from "./worker-failure-notice";
 
 // resolutionLabel names the LLM a session runs on. The badge shows this alone and
 // keeps the model id in its tooltip. Env-backed configs can arrive without a name,

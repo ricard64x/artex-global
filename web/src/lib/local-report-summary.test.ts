@@ -4,9 +4,7 @@ import { summarizeLocalReport } from "./local-report-summary";
 
 describe("local report summary", () => {
   it("separates a single missing configuration error from findings", () => {
-    expect(
-      summarizeLocalReport(JSON.stringify({ intent_id: 222, evidence: "ENOENT: open config.json" })),
-    ).toEqual({
+    expect(summarizeLocalReport(JSON.stringify({ intent_id: 222, evidence: "ENOENT: open config.json" }))).toEqual({
       records: 1,
       configurationErrors: 1,
       reportedFindings: 0,

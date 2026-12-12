@@ -13,9 +13,7 @@ function list(value: unknown): unknown[] {
 
 function configMissing(item: Record<string, unknown>): boolean {
   return (
-    typeof item.evidence === "string" &&
-    item.evidence.includes("ENOENT") &&
-    item.evidence.includes("config.json")
+    typeof item.evidence === "string" && item.evidence.includes("ENOENT") && item.evidence.includes("config.json")
   );
 }
 
