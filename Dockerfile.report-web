@@ -1,0 +1,14 @@
+FROM node:22-bookworm-slim AS build
+WORKDIR /build
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY web/src/lib/local-report-summary.ts ./
+RUN ./node_modules/.bin/tsc local-report-summary.ts --strict --skipLibCheck --target ES2022 --module ES2022 --outDir /out
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /opt/report-web
+COPY report-web/index.html report-web/app.js report-web/server.py ./
+COPY --from=build /out/local-report-summary.js ./
+USER 65532:65532
+EXPOSE 8080
+CMD ["python3", "/opt/report-web/server.py"]

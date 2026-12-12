@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ñandutest | Reportes</title></head>
+<body>
+<main>
+<h1>Ñandutest — Revisión administrativa</h1>
+<p>Importación local de reportes JSON y SARIF. No se envían archivos al servidor, no se ejecutan tareas y no se verifican hallazgos.</p>
+<label for="report">Seleccionar reporte (máximo 10 MiB)</label>
+<input type="file" id="report" accept=".json,.sarif,application/json">
+<p id="status" role="status" aria-live="polite"></p>
+<dl id="summary" hidden>
+<dt>Registros</dt><dd id="records"></dd>
+<dt>Hallazgos reportados, no verificados</dt><dd id="findings"></dd>
+<dt>Errores CONFIG_NOT_FOUND</dt><dd id="errors"></dd>
+<dt>Estado</dt><dd id="review"></dd>
+<dt>Cobertura</dt><dd>No determinada. Cero hallazgos no demuestra ausencia de vulnerabilidades.</dd>
+</dl>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
