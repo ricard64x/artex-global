@@ -30,6 +30,7 @@ import { toast } from "sonner";
 
 import { ApprovalExecutionFocus, useApprovalFocus, useApprovalHistory } from "@/components/approval-execution-focus";
 import { MentionTextarea } from "@/components/mention-textarea";
+import { ReferenceNotice } from "@/components/ndt/reference-notice";
 import { SideQuestionButton, SideQuestionWorkspace } from "@/components/side-question-workspace";
 import { TodoPopover } from "@/components/todo-popover";
 import { Transcript } from "@/components/transcript";
@@ -54,6 +55,7 @@ import { useSideQuestions } from "@/hooks/use-side-questions";
 import { api, sseUrl } from "@/lib/api";
 import { shouldSubmitOnKey, useChatSendMode } from "@/lib/chat-send-mode";
 import { MOCK } from "@/lib/mock/enabled";
+import { missingReference, type ReferenceIds } from "@/lib/reference-diagnostics";
 import { isBtwCommand } from "@/lib/side-questions";
 import type {
   Activity,
@@ -117,6 +119,7 @@ function workerMessageCharCount(value: string): number {
 // without holding their full history.
 type SessionState = {
   items: Activity[];
+  referenceIds?: ReferenceIds;
   loaded: boolean;
   loading: boolean;
   loadingMore: boolean;
@@ -1329,6 +1332,23 @@ export function SessionsTab({ taskId }: { taskId: string }) {
   const isSystem = active.role === "system";
   const activeKey = keyForSession(active);
   const activeState = store[activeKey];
+  // A short history summary can hide the error. Reuse the normal detail read on
+  // expansion, retaining only the numeric reference in this session's counter.
+  const loadTranscriptDetail = React.useCallback(
+    async (seq: number) => {
+      const { detail = "" } = await api.activityDetail(seq, taskId);
+      const id = missingReference(detail);
+      if (id) {
+        patchStore(activeKey, (s) => {
+          const row = s.items.find((item) => item.seq === seq);
+          if (row?.kind !== "tool_result" || !row.is_error || row.inherited || s.referenceIds?.[seq] === id) return s;
+          return { ...s, referenceIds: { ...s.referenceIds, [seq]: id } };
+        });
+      }
+      return detail;
+    },
+    [activeKey, patchStore, taskId],
+  );
   // A main turn is serialized per task (chat lock), so "busy" is task-wide: while any
   // main segment is mid-turn the active composer is disabled. Clear it the moment the
   // active session's terminal record (kind='result', or an error) lands, so the input
@@ -1922,6 +1942,7 @@ export function SessionsTab({ taskId }: { taskId: string }) {
                 </div>
               );
             })()}
+            <ReferenceNotice activity={activity} loadedIds={activeState?.referenceIds} />
             <ApprovalExecutionFocus
               focus={{
                 ...approvalFocus,
@@ -1964,6 +1985,8 @@ export function SessionsTab({ taskId }: { taskId: string }) {
                   </div>
                 ) : activity.length ? (
                   <Transcript
+                    key={JSON.stringify([taskId, activeKey])}
+                    fetchDetail={loadTranscriptDetail}
                     activity={activity}
                     live={active.live}
                     taskId={taskId}

@@ -1553,6 +1553,11 @@
       "result": "Summary",
       "note": "Note"
     },
+    "reference": {
+      "label": "Reference #{id} rejected",
+      "missing": "Fact or finding #{id} was not found in this task or its directly linked tasks.",
+      "history": "{count, plural, one {One rejection in loaded history} other {# rejections in loaded history}} · Latest event #{seq}"
+    },
     "tool": {
       "name": "Tool",
       "running": "Running…",

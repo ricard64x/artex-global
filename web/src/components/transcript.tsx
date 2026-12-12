@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { getDateLocale } from "@/i18n/datetime";
 import { api } from "@/lib/api";
+import { rejectedReference } from "@/lib/reference-diagnostics";
 import type { Activity, InterceptPending } from "@/lib/types";
 
 // ---- per-agent lane color (planner + work#1/#2/#3 …) ---------------------------
@@ -377,6 +378,7 @@ function ToolBlock({
   const [open, setOpen] = React.useState(focused);
   const targetRef = React.useRef<HTMLElement>(null);
   const [detail, setDetail] = React.useState<string | null>(null);
+  const [loadedIssue, setLoadedIssue] = React.useState<{ seq: number; id: string }>();
   // what we last loaded, keyed by the underlying step seqs. When the tool result
   // arrives after we expanded mid-run (command only), this key changes and the
   // effect below re-fetches — so the output shows up instead of being cached out.
@@ -394,7 +396,7 @@ function ToolBlock({
   const rawCmd =
     use && use.summary.startsWith(toolName) ? use.summary.slice(toolName.length).trimStart() : (use?.summary ?? "");
   const cmd = toolInputText(toolName, rawCmd);
-  // status only — the full result lives behind the expand (output section), not previewed inline
+  const referenceId = result?.is_error && loadedIssue?.seq === result.seq ? loadedIssue.id : rejectedReference(result);
   const statusText = running ? t("tool.running") : ok ? "✓" : t("tool.failed");
 
   // key over the seqs we'd load; changes when the result (or command) arrives.
@@ -413,6 +415,8 @@ function ToolBlock({
       ),
     ).then((parts) => {
       if (!live) return;
+      const id = rejectedReference(result, parts.at(-1));
+      if (result && id) setLoadedIssue({ seq: result.seq, id });
       setDetail(
         segs.map((x, i) => `【${x.label}】\n${x.cmd ? toolInputText(toolName, parts[i]) : parts[i]}`).join("\n\n"),
       );
@@ -470,7 +474,12 @@ function ToolBlock({
       aria-label={focused ? t("tool.pinned", { seq: use?.seq ?? "" }) : undefined}
       className={focused ? "rounded-lg border-2 border-primary bg-primary/5 p-3 text-xs" : "text-xs"}
     >
-      <button type="button" onClick={toggle} className="flex w-full items-start gap-2 py-1 text-left hover:bg-muted/40">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={toggle}
+        className="flex w-full items-start gap-2 py-1 text-left hover:bg-muted/40"
+      >
         <span className="mt-0.5 text-muted-foreground">
           {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
         </span>
@@ -478,8 +487,13 @@ function ToolBlock({
         {showWorker && <span className={chip(group.worker)}>{group.worker}</span>}
         <span className="shrink-0 font-medium text-sky-600 dark:text-sky-400">{toolName}</span>
         {cmd && <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground">{cmd}</span>}
-        <span className={"ml-auto shrink-0 font-medium " + statusTone}>{statusText}</span>
+        <span className={"ml-auto max-w-[55%] shrink-0 break-words text-right font-medium " + statusTone}>
+          {referenceId ? t("reference.label", { id: referenceId }) : statusText}
+        </span>
       </button>
+      {open && referenceId && (
+        <p className="mb-1 ml-7 text-destructive">{t("reference.missing", { id: referenceId })}</p>
+      )}
       {open && (
         <pre className="ml-7 mb-1 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/50 p-2 font-mono text-[11px] leading-relaxed">
           {detail ?? t("loading")}

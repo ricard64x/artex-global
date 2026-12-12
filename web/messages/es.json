@@ -1553,6 +1553,11 @@
       "result": "Resumen",
       "note": "Nota"
     },
+    "reference": {
+      "label": "Referencia #{id} rechazada",
+      "missing": "No se encontró el hecho o hallazgo #{id} en esta tarea ni en las vinculadas directamente.",
+      "history": "{count, plural, one {Un rechazo en el historial cargado} other {# rechazos en el historial cargado}} · Último registro #{seq}"
+    },
     "tool": {
       "name": "Herramienta",
       "running": "En ejecución…",
