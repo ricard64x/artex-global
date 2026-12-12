@@ -25,6 +25,8 @@ export function LocalReportReview() {
       if (id === generation.current) setStatus("error");
     }
   }
+  const errorLabel = es ? "Estado del reporte: error operativo informado" : "Report status: operational error reported";
+  const unverifiedLabel = es ? "Estado del reporte: no verificado" : "Report status: unverified";
   return (
     <section className="mt-4 space-y-2 rounded-md border p-4 text-sm">
       <h3 className="font-medium">{es ? "Revisión local de reportes JSON/SARIF" : "Local JSON/SARIF report review"}</h3>
@@ -41,6 +43,9 @@ export function LocalReportReview() {
       {status === "error" && <p role="alert">{es ? "Reporte inválido o demasiado grande (máx. 10 MiB / 10.000 registros)." : "Invalid or oversized report (max. 10 MiB / 10,000 records)."}</p>}
       {summary && (
         <div role="status" className="space-y-1">
+          <p className="font-medium">
+            {summary.reviewStatus === "operational_error_reported" ? errorLabel : unverifiedLabel}
+          </p>
           <p>{es ? "Registros leídos" : "Records read"}: {summary.records}</p>
           <p>{es ? "Hallazgos reportados (no verificados)" : "Reported findings (unverified)"}: {summary.reportedFindings}</p>
           <p>{es ? "Errores operativos CONFIG_NOT_FOUND" : "CONFIG_NOT_FOUND operational errors"}: {summary.configurationErrors}</p>
