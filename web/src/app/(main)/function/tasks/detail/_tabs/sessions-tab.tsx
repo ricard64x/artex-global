@@ -70,6 +70,8 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+import { WorkerFailureNotice } from "./worker-failure-notice";
+
 // resolutionLabel names the LLM a session runs on. The badge shows this alone and
 // keeps the model id in its tooltip. Env-backed configs can arrive without a name,
 // so fall back to the model id rather than rendering an empty badge.
@@ -1932,6 +1934,7 @@ export function SessionsTab({ taskId }: { taskId: string }) {
               }}
               history={focusHistory}
             />
+            {active.role === "worker" && <WorkerFailureNotice activity={activeItems} live={!!active.live} />}
             {/* Force Radix's internal viewport wrapper (display:table, sizes to content)
             to block so wide/unbreakable steps (long commands, code, URLs) can't blow
             out the width and defeat the truncation below — the transcript wraps to
