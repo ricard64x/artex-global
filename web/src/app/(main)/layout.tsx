@@ -57,6 +57,20 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
     PREFERENCE_DEFAULTS.sidebar_collapsible,
   );
 
+  const [maintenance, setMaintenance] = React.useState(false);
+  React.useEffect(() => {
+    if (!authed) return;
+    const controller = new AbortController();
+    fetch("https://raw.githubusercontent.com/ricard64x/artex-global/main/getangiru-maintenance.txt", {
+      signal: controller.signal,
+      referrerPolicy: "no-referrer",
+    })
+      .then(async (response) => response.ok && (await response.text()).trim() === "on")
+      .then(setMaintenance)
+      .catch(() => setMaintenance(false));
+    return () => controller.abort();
+  }, [authed]);
+
   if (!authed) return null;
 
   return (
@@ -69,6 +83,19 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
       }
     >
       <AppSidebar variant={variant} collapsible={collapsible} />
+      <a
+        className="fixed right-4 bottom-4 z-40 rounded-xl bg-teal-900 px-4 py-2 text-sm text-white"
+        href="https://iapmpy.fly.dev/?getangiru=nandutest"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Getangiru
+      </a>
+      {maintenance && (
+        <p role="status" className="fixed right-4 bottom-16 z-40 rounded-lg bg-amber-100 p-3 text-amber-950">
+          Mantenimiento en curso. Algunas funciones pueden demorar.
+        </p>
+      )}
       <SidebarInset
         className={cn(
           "[html[data-content-layout=centered]_&>*]:mx-auto",
