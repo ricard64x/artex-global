@@ -1555,7 +1555,7 @@
     },
     "tool": {
       "name": "Herramienta",
-      "running": "En ejecución…",
+      "running": "Sin resultado confirmado",
       "failed": "✕ Fallida",
       "command": "Comando",
       "output": "Salida",
